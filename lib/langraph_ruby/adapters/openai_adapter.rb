@@ -21,6 +21,9 @@ module LangraphRuby
           messages: formatted
         }
         params[:tools] = format_tools(tools) if tools.any?
+        # "required" forces a tool call this turn; "auto" / "none" or a
+        # { type: "function", function: { name: } } hash are passed as is.
+        params[:tool_choice] = config[:tool_choice] if config[:tool_choice] && tools.any?
         params[:temperature] = config[:temperature] if config[:temperature]
         params[:max_tokens] = config[:max_tokens] if config[:max_tokens]
 
