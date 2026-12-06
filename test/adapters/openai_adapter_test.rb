@@ -181,6 +181,35 @@ class OpenAiAdapterTest < Minitest::Test
     assert_equal({ "q" => "milk" }, tc.args)
   end
 
+  class RecordingClient
+    attr_reader :params
+
+    def chat(parameters:)
+      @params = parameters
+      { "choices" => [{ "message" => { "content" => "ok", "role" => "assistant" }, "finish_reason" => "stop" }] }
+    end
+  end
+
+  def search_tool
+    LangraphRuby::Tools::Tool.new(name: "search", description: "find", parameters: {}) { "x" }
+  end
+
+  def test_forwards_tool_choice_with_tools
+    client = RecordingClient.new
+    LangraphRuby::Adapters::OpenAiAdapter.new(client: client)
+      .chat(messages: [LangraphRuby::Messages::HumanMessage.new(content: "Hi")], tools: [search_tool], tool_choice: "required")
+
+    assert_equal "required", client.params[:tool_choice]
+  end
+
+  def test_omits_tool_choice_without_tools
+    client = RecordingClient.new
+    LangraphRuby::Adapters::OpenAiAdapter.new(client: client)
+      .chat(messages: [LangraphRuby::Messages::HumanMessage.new(content: "Hi")], tool_choice: "required")
+
+    refute client.params.key?(:tool_choice)
+  end
+
   def test_non_streaming_unaffected_when_no_on_token
     response = {
       "choices" => [{ "message" => { "content" => "plain", "role" => "assistant" }, "finish_reason" => "stop" }],
